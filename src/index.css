@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Inter:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Orbitron", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-black text-white overflow-hidden;
+    font-family: var(--font-sans);
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-black/60 backdrop-blur-md border border-cyan-500/30 rounded-xl;
+  }
+  
+  .neon-glow {
+    box-shadow: 0 0 15px theme('colors.cyan.500'), 0 0 5px theme('colors.cyan.400');
+  }
+
+  .neon-text {
+    text-shadow: 0 0 8px theme('colors.cyan.500');
+  }
+}
