@@ -537,8 +537,54 @@ export default function App() {
     };
   }, [gameState, selectedMech]);
 
+  const [joyOffset, setJoyOffset] = useState({ x: 0, y: 0 });
+
+  const handleJoystickTouch = (e: React.TouchEvent | React.MouseEvent) => {
+    if (gameState !== 'PLAYING') return;
+    const engine = engineRef.current;
+    
+    // Get touch/mouse coordination
+    let clientX, clientY;
+    if ('touches' in e) {
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else {
+      // For mouse testing
+      if (e.type === 'mousedown' || (e.type === 'mousemove' && (e as any).buttons === 1)) {
+        clientX = (e as any).clientX;
+        clientY = (e as any).clientY;
+      } else return;
+    }
+
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    
+    let dx = clientX - centerX;
+    let dy = clientY - centerY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const maxDist = rect.width / 2;
+
+    if (dist > maxDist) {
+      dx = (dx / dist) * maxDist;
+      dy = (dy / dist) * maxDist;
+    }
+
+    setJoyOffset({ x: dx, y: dy });
+    engine.joystick = { 
+      active: true, 
+      x: dx / maxDist, 
+      y: dy / maxDist 
+    };
+  };
+
+  const stopJoystick = () => {
+    setJoyOffset({ x: 0, y: 0 });
+    engineRef.current.joystick = { active: false, x: 0, y: 0 };
+  };
+
   return (
-    <div className="relative w-screen h-screen overflow-hidden font-sans">
+    <div className="relative w-screen h-screen overflow-hidden font-sans touch-none">
       <canvas ref={canvasRef} className="block" />
 
       {/* --- HUD --- */}
@@ -593,29 +639,38 @@ export default function App() {
             <div className="text-4xl font-mono neon-text font-bold">WAVE {stats.wave}</div>
           </div>
 
-          {/* Mobile Logic: Controls */}
-          <div className="absolute bottom-8 left-8 pointer-events-auto">
-            {/* Joystick UI (Simulated) */}
-            <div className="w-32 h-32 rounded-full border-2 border-cyan-500/20 bg-cyan-500/5 flex items-center justify-center">
-               <div className="w-12 h-12 rounded-full bg-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.6)]" />
+          {/* Mobile UI: Joystick */}
+          <div className="absolute bottom-12 left-12 pointer-events-auto">
+            <div 
+              onPointerDown={handleJoystickTouch}
+              onPointerMove={handleJoystickTouch}
+              onPointerUp={stopJoystick}
+              onPointerLeave={stopJoystick}
+              className="w-32 h-32 rounded-full border-2 border-cyan-500/20 bg-cyan-400/5 flex items-center justify-center touch-none"
+            >
+               <motion.div 
+                 animate={{ x: joyOffset.x, y: joyOffset.y }}
+                 transition={{ type: 'spring', damping: 15, stiffness: 200 }}
+                 className="w-14 h-14 rounded-full bg-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.8)] border-2 border-cyan-300/40" 
+               />
             </div>
           </div>
 
-          <div className="absolute bottom-8 right-8 pointer-events-auto flex flex-col gap-4">
-             <button onPointerDown={() => handleAttack(0)} className="w-16 h-16 rounded-full glass-panel flex items-center justify-center hover:bg-cyan-500/20 transition-colors">
-               <div className="relative">
+          <div className="absolute bottom-12 right-12 pointer-events-auto flex flex-col gap-4">
+             <button onPointerDown={() => handleAttack(0)} className="w-16 h-16 rounded-full glass-panel flex items-center justify-center hover:bg-cyan-500/20 active:scale-90 transition-transform">
+               <div className="relative pointer-events-none">
                 <Crosshair className="text-cyan-400" />
                 <div style={{ height: `${cds[0]}%` }} className="absolute inset-0 bg-black/60 rounded-full" />
                </div>
              </button>
-             <button onPointerDown={() => handleAttack(1)} className="w-16 h-16 rounded-full glass-panel flex items-center justify-center hover:bg-emerald-500/20 transition-colors">
-                <div className="relative">
+             <button onPointerDown={() => handleAttack(1)} className="w-16 h-16 rounded-full glass-panel flex items-center justify-center hover:bg-emerald-500/20 active:scale-90 transition-transform">
+                <div className="relative pointer-events-none">
                   <Sword className="text-emerald-400" />
                   <div style={{ height: `${cds[1]}%` }} className="absolute inset-0 bg-black/60 rounded-full" />
                 </div>
              </button>
-             <button onPointerDown={() => handleAttack(2)} className="w-20 h-20 rounded-full glass-panel border-purple-500/40 flex items-center justify-center hover:bg-purple-500/20 transition-colors mb-2">
-                <div className="relative">
+             <button onPointerDown={() => handleAttack(2)} className="w-20 h-20 rounded-full glass-panel border-purple-500/40 flex items-center justify-center hover:bg-purple-500/20 active:scale-90 transition-transform mb-2">
+                <div className="relative pointer-events-none">
                   <Bomb className="text-purple-400" size={32} />
                   <div style={{ height: `${cds[2]}%` }} className="absolute inset-0 bg-black/60 rounded-full" />
                 </div>
